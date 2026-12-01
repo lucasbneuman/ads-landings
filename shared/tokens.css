@@ -42,6 +42,7 @@
   --surface-2: #16324f;
   --line: #24425f;
   --line-soft: #1a3350;
+  --line-strong: #4a6f96;   /* 3.1:1 sobre --bg-elev: borde de controles (WCAG 1.4.11) */
 
   /* Texto (palette8 y derivados con contraste AA medido) */
   --ink: #f7fafc;

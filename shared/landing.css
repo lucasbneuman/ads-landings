@@ -144,7 +144,7 @@
 .field { display: grid; gap: 6px; }
 .field label { font-size: 0.8rem; font-family: var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
 .field input {
-  background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--bg-elev); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   padding: 12px 14px; min-height: 46px; color: var(--ink);
 }
 .field input::placeholder { color: #7d90a6; }

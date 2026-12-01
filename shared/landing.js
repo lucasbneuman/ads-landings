@@ -129,8 +129,20 @@
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error("http " + res.status);
+      var acceptedId = submissionId();
       setMsg("Listo. Te escribimos a ese contacto.", "ok");
       track("lead_submit", { ok: true });
+      // Señal de conversión con id estable, sólo después del 200 del backend.
+      // shared/measurement.js la escucha y deduplica pixel/CAPI por event_id.
+      if (typeof CustomEvent === "function") {
+        document.dispatchEvent(new CustomEvent("lead:accepted", {
+          detail: {
+            event_id: acceptedId,
+            product: document.body.dataset.product || "",
+            surface: payload.surface
+          }
+        }));
+      }
       form.reset();
       delete form.dataset.submissionId;
     } catch (err) {

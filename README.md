@@ -99,3 +99,13 @@ Umami autoalojado (Coolify, proyecto Infrastructure):
 
 Cuando exista el DNS `analytics.lucasbenites.com`, se cambia la URL del tracker en las tres
 páginas y el dominio en la aplicación de Coolify.
+
+### Medición Meta (pixel)
+
+`shared/measurement.js` es una copia operativa de
+`ads-meta-acquisition/lbo37-lanzamiento/05-implementacion/browser/meta-pixel.js`.
+Está cargada en las tres páginas y **apagada por defecto**: sin
+`window.LBIA_META_CONFIG.pixelId` y sin `window.LBIA_CONSENT.marketing === true` no inyecta
+scripts ni hace ninguna request. `shared/landing.js` emite `lead:accepted` (con
+`event_id` = `submission_id`) sólo después de que `POST /api/lead` responde 200, y de ahí
+sale el evento `Lead`. No cambiar acá: se cambia en el repo ADS y se copia.
