@@ -49,6 +49,7 @@
   var button = form.querySelector("button[type=submit]");
   var endpoint = form.dataset.endpoint || "/api/lead";
   var fallback = form.dataset.fallback || "mailto:lucas@lucasbenites.com";
+  var UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
 
   function setMsg(text, state) {
     if (!msg) return;
@@ -59,6 +60,34 @@
 
   function validEmail(value) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+  }
+
+  // UTM: se guardan en sessionStorage para no perderlos si el usuario navega
+  // entre landings antes de convertir.
+  function readUtms() {
+    var stored = {};
+    try { stored = JSON.parse(sessionStorage.getItem("cw_utm") || "{}") || {}; } catch (e) { stored = {}; }
+    var params = new URLSearchParams(window.location.search);
+    UTM_KEYS.forEach(function (key) {
+      var value = params.get(key);
+      if (value) stored[key] = value.slice(0, 120);
+    });
+    try { sessionStorage.setItem("cw_utm", JSON.stringify(stored)); } catch (e) { /* modo privado */ }
+    return stored;
+  }
+
+  // Un id por intento: si el POST falla y el usuario reintenta, el backend
+  // deduplica y no se generan dos leads de la misma persona.
+  function submissionId() {
+    if (!form.dataset.submissionId) {
+      var id = "";
+      try {
+        id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "";
+      } catch (e) { id = ""; }
+      if (!id) id = "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+      form.dataset.submissionId = id;
+    }
+    return form.dataset.submissionId;
   }
 
   form.addEventListener("submit", async function (event) {
@@ -80,12 +109,18 @@
     button.disabled = true;
     setMsg("Enviando…");
 
+    var utms = readUtms();
     var payload = {
       product: document.body.dataset.product || "",
+      surface: window.location.pathname.replace(/\/$/, "") || "/",
       name: name.value.trim(),
       contact: contact.value.trim(),
+      submission_id: submissionId(),
+      page_url: window.location.href.slice(0, 300),
+      referrer: document.referrer.slice(0, 300),
       session_id: (window.localStorage && localStorage.getItem("cw_sid")) || ""
     };
+    UTM_KEYS.forEach(function (key) { if (utms[key]) payload[key] = utms[key]; });
 
     try {
       var res = await fetch(endpoint, {
@@ -97,7 +132,9 @@
       setMsg("Listo. Te escribimos a ese contacto.", "ok");
       track("lead_submit", { ok: true });
       form.reset();
+      delete form.dataset.submissionId;
     } catch (err) {
+      // El lead no se guardo: se ofrece el canal directo para no perderlo.
       setMsg("", null);
       if (msg) {
         msg.dataset.state = "error";

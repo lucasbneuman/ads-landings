@@ -32,21 +32,60 @@ python3 -m http.server 8088 --bind 127.0.0.1
 ## Formularios
 
 Cada página tiene un `<form data-lead data-endpoint="/api/lead">` con dos campos
-(nombre y email o WhatsApp). Si el endpoint no responde, el formulario muestra un
-fallback con mailto en vez de simular éxito.
+(nombre y email o WhatsApp). El form postea a `/api/lead` en el mismo origen:
+`nginx.conf` proxya esa ruta al gateway de canales
+(`https://sales-bot.lucasbenites.com/api/lead`), así que el HTML no depende de
+CORS ni de un host absoluto.
+
+El gateway valida, normaliza el teléfono a E.164, deduplica y persiste el lead
+en SQLite. `shared/landing.js` manda además `submission_id` (idempotencia del
+reintento), `surface`, `page_url`, `referrer` y los `utm_*` guardados en
+`sessionStorage`.
+
+Si el endpoint no responde, el formulario muestra un fallback con mailto en vez
+de simular éxito. Contrato y operación:
+`sp-sales-channel-gateway/docs/lead-endpoint.md`.
 
 ## Deploy
 
-Sitio estático: se publica el árbol tal cual (sin `index.html` del hub si no se
-quiere exponer el preview). Los canonicals y `og:url` apuntan a
-`https://promo.lucasbenites.com/<producto>/`.
+Sitio estático en Coolify: app `ads-landings`
+(uuid `00mlou0es09ipwuxevr6tzoc`), Dockerfile + nginx, puerto 80,
+FQDN `https://promo.lucasbenites.com`. `/` y `/index.html` redirigen a
+`https://lucasbenites.com`; las landings viven en `/{producto}/`.
+
+Deploy por API (el repo se clona desde GitHub `main`):
+
+```bash
+curl -X POST "http://76.13.170.240:8000/api/v1/deploy?uuid=00mlou0es09ipwuxevr6tzoc" \
+  -H "Authorization: Bearer $HERMES_COOLIFY_API_TOKEN"
+```
+
+Verificación post-deploy:
+
+```bash
+for p in taller consultoria desarrollo; do
+  curl -s -o /dev/null -w "$p %{http_code}\n" "https://promo.lucasbenites.com/$p/"
+done
+curl -s -X POST https://promo.lucasbenites.com/api/lead \
+  -H 'Content-Type: application/json' -H 'Origin: https://promo.lucasbenites.com' \
+  -d '{"name":"Test","contact":"test@example.com","product":"taller"}'
+```
 
 ## Estado
 
 - Estándares de conversión y diseño: `ADS-40`.
 - Sistema compartido: `ADS-41`. Taller: `ADS-42`. Consultoría: `ADS-43`. Media: `ADS-44`.
-- Deploy y medición: `ADS-45` (bloqueado por subdominio y host).
+- Deploy y medición: `ADS-45`. Captura de leads end-to-end: `ADS-48`.
 - Validación de paleta y tipografía: `ADS-46` (bloqueante de publicación).
+
+## Pendientes de decisión
+
+- Dominio definitivo: hoy `promo.lucasbenites.com`; si las landings pasan a
+  `ofertas.lucasbenites.com` hay que actualizar canonicals, `og:url`, el
+  tracker de Umami, la env `LEAD_CORS_ORIGINS` del gateway y el proxy de nginx.
+- Consentimiento explícito: el form no tiene checkbox, así que el lead se
+  guarda con `consent="unknown"`. Definir texto y base legal antes de escalar
+  inversión en ads.
 
 ## Analítica
 
