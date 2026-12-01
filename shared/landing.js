@@ -122,6 +122,12 @@
     };
     UTM_KEYS.forEach(function (key) { if (utms[key]) payload[key] = utms[key]; });
 
+    // Consentimiento de marketing: separado y opcional. Nunca se infiere.
+    var consentBox = form.elements.marketing_consent;
+    var marketingOk = !!(consentBox && consentBox.checked);
+    payload.marketing_consent = marketingOk;
+    payload.consent = marketingOk ? "granted" : "unknown";
+
     try {
       var res = await fetch(endpoint, {
         method: "POST",

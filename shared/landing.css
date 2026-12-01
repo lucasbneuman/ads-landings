@@ -187,3 +187,39 @@
   .hero-side .panel-body { align-content: center; }
   .hero-side .panel-head, .hero-side .panel-foot { flex: 0 0 auto; }
 }
+
+/* Precio de lanzamiento y consentimiento */
+.price-tag {
+  margin: 18px 0 6px;
+  font-size: 0.98rem;
+  color: var(--muted);
+}
+.price-tag strong {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.price-tag span { color: var(--dim); }
+
+.consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 4px 0 14px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.consent input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--warm);
+}
+.consent a { color: var(--cold); }
+@media (max-width: 520px) {
+  .price-tag strong { display: block; margin-top: 4px; }
+}
