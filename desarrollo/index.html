@@ -24,7 +24,7 @@
   .log em { color: var(--dim); font-style: normal; }
 </style>
 </head>
-<body data-product="media">
+<body data-product="desarrollo">
 <a class="skip" href="#contenido">Saltar al contenido</a>
 
 <header class="site-head">
@@ -142,9 +142,10 @@
         <div>
           <span class="eyebrow">Primer contacto</span>
           <h2>Contame el proceso y qué querés que deje de hacerse a mano.</h2>
-          <p class="lead mt-24">Con eso alcanza para decirte si tiene sentido, y cómo lo encararía.</p>
+          <p class="lead mt-24">Con eso alcanza para decirte si tiene sentido. Después elegís un horario para el diagnóstico; la llamada no se cobra y la inversión se define en la propuesta.</p>
         </div>
-        <form class="form" data-lead data-endpoint="/api/lead" novalidate>
+        <form class="form form-long" data-lead data-endpoint="/api/lead"
+              data-booking-url="https://meet.brevo.com/lucas-benites/consultoria-gratuita?embed=true" novalidate>
           <div class="field">
             <label for="name">Nombre</label>
             <input id="name" name="name" type="text" autocomplete="name" placeholder="Cómo te llamás" required>
@@ -153,13 +154,82 @@
             <label for="contact">Email o WhatsApp</label>
             <input id="contact" name="contact" type="text" autocomplete="email" placeholder="donde te escribimos" required>
           </div>
-          <label class="consent">
-            <input type="checkbox" name="marketing_consent" value="granted">
-            <span>Quiero recibir novedades sobre los servicios de Lucas Benites. Puedo darme de baja cuando quiera. Ver <a href="../privacidad/">privacidad</a>.</span>
+          <div class="field">
+            <label for="company">Empresa</label>
+            <input id="company" name="company" type="text" autocomplete="organization" placeholder="Opcional">
+          </div>
+          <div class="field">
+            <label for="role">Tu rol</label>
+            <input id="role" name="role" type="text" autocomplete="organization-title" placeholder="Opcional">
+          </div>
+          <div class="field full">
+            <label for="process">¿Qué proceso querés mejorar y cómo funciona hoy?</label>
+            <textarea id="process" name="process" rows="3" placeholder="Ej.: cotizamos a mano, pasamos datos de WhatsApp a una planilla y perdemos seguimiento." required></textarea>
+          </div>
+          <div class="field full">
+            <label for="cost">¿Cuánto tiempo o dinero cuesta hoy?</label>
+            <textarea id="cost" name="cost" rows="2" placeholder="Opcional: horas por semana, errores, ventas perdidas."></textarea>
+          </div>
+          <div class="field">
+            <label for="decision">¿Quién decide avanzar?</label>
+            <select id="decision" name="decision" required>
+              <option value="">Elegí una opción</option>
+              <option>Yo decido</option>
+              <option>Decido con socio o dirección</option>
+              <option>Estoy explorando</option>
+              <option>Otro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="budget">Rango de inversión previsto</label>
+            <select id="budget" name="budget" required>
+              <option value="">Elegí una opción</option>
+              <option>Menos de USD 1.000</option>
+              <option>USD 1.000 a 3.000</option>
+              <option>USD 3.000 a 10.000</option>
+              <option>Más de USD 10.000</option>
+              <option>No lo definí todavía</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="timing">¿Cuándo necesitás empezar?</label>
+            <select id="timing" name="timing" required>
+              <option value="">Elegí una opción</option>
+              <option>Ya</option>
+              <option>Este mes</option>
+              <option>Próximo trimestre</option>
+              <option>Estoy explorando</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="expectation">¿Qué esperás que haga LBIA?</label>
+            <select id="expectation" name="expectation">
+              <option value="">Elegí una opción</option>
+              <option>Implementar todo</option>
+              <option>Acompañar a mi equipo</option>
+              <option>No lo sé todavía</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="systems">Sistemas, datos o integraciones involucradas</label>
+            <textarea id="systems" name="systems" rows="2" placeholder="Ej.: Google Sheets, WhatsApp, ERP, CRM, base de datos."></textarea>
+          </div>
+          <label class="consent full">
+            <input type="checkbox" name="privacy_consent" value="accepted" required>
+            <span>Acepto la <a href="../privacidad/">política de privacidad</a> y el uso de mis datos para responder esta consulta.</span>
           </label>
-          <button class="btn" type="submit">Enviar mi caso</button>
+          <label class="consent full">
+            <input type="checkbox" name="marketing_consent" value="granted">
+            <span>Quiero recibir novedades sobre los servicios de Lucas Benites. Puedo darme de baja cuando quiera.</span>
+          </label>
+          <button class="btn" type="submit">Enviar y elegir horario</button>
           <p class="form-msg" role="status" aria-live="polite"></p>
         </form>
+        <div class="booking-success" data-booking-success hidden>
+          <p class="form-msg" data-state="ok">Listo. Ya tenemos tu caso. Elegí un horario para el diagnóstico.</p>
+          <a class="btn" data-booking-link href="https://meet.brevo.com/lucas-benites/consultoria-gratuita?embed=true" target="_blank" rel="noopener">Elegir horario de diagnóstico</a>
+          <p class="hint">La llamada de diagnóstico no se cobra. Si avanzamos, la inversión se define en la propuesta. Te llevamos a la agenda en unos segundos.</p>
+        </div>
       </div>
     </div>
   </section>
