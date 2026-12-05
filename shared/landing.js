@@ -45,6 +45,23 @@
   var form = document.querySelector("form[data-lead]");
   if (!form) return;
 
+  // Consentimiento de marketing: el pixel de Meta solo se carga si la persona
+  // lo marca. Se evalua en el checkbox y otra vez al enviar.
+  function setMarketingConsent(granted) {
+    window.LBIA_CONSENT = window.LBIA_CONSENT || {};
+    window.LBIA_CONSENT.marketing = !!granted;
+    if (granted && window.LBIA_META && typeof window.LBIA_META.boot === "function") {
+      try { window.LBIA_META.boot(); } catch (e) { /* nunca romper por medicion */ }
+    }
+  }
+  var consentInput = form.elements.marketing_consent;
+  if (consentInput) {
+    setMarketingConsent(consentInput.checked);
+    consentInput.addEventListener("change", function () {
+      setMarketingConsent(consentInput.checked);
+    });
+  }
+
   // Primer contacto con el formulario: señal de intención, antes de enviar.
   var formStarted = false;
   form.addEventListener("input", function () {
@@ -148,6 +165,7 @@
     // Consentimiento de marketing: separado y opcional. Nunca se infiere.
     var consentBox = form.elements.marketing_consent;
     var marketingOk = !!(consentBox && consentBox.checked);
+    setMarketingConsent(marketingOk);
     payload.marketing_consent = marketingOk;
     payload.consent = marketingOk ? "granted" : "unknown";
     // Aceptación de privacidad: obligatoria para enviar, separada del marketing.
@@ -164,7 +182,7 @@
       track("lead_submit", { ok: true });
       // Señal de conversión con id estable, sólo después del 200 del backend.
       // shared/measurement.js la escucha y deduplica pixel/CAPI por event_id.
-      if (typeof CustomEvent === "function") {
+      if (marketingOk && typeof CustomEvent === "function") {
         document.dispatchEvent(new CustomEvent("lead:accepted", {
           detail: {
             event_id: acceptedId,
