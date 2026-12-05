@@ -50,6 +50,21 @@
     return false;
   }
 
+  function ensureFbq() {
+    // fbevents.js espera que el stub de fbq exista antes de cargar. Sin esto,
+    // el script falla con "fbq is not defined" y el pixel nunca se inicializa.
+    if (window.fbq) return;
+    var fbq = function () {
+      fbq.callMethod ? fbq.callMethod.apply(fbq, arguments) : fbq.queue.push(arguments);
+    };
+    window.fbq = fbq;
+    if (!window._fbq) window._fbq = fbq;
+    fbq.push = fbq;
+    fbq.loaded = true;
+    fbq.version = "2.0";
+    fbq.queue = [];
+  }
+
   function loadScript(done) {
     var s = document.createElement("script");
     s.async = true;
@@ -67,6 +82,7 @@
 
     state.pixelId = c.pixelId;
     state.reason = "loading";
+    ensureFbq();
     loadScript(function () {
       if (typeof window.fbq !== "function") return off("fbq-missing");
       window.fbq("init", c.pixelId);
@@ -131,7 +147,7 @@
     var d = (ev && ev.detail) || {};
     lead(d.event_id, {
       content_name: d.product || "taller",
-      content_category: "interest_list"
+      content_category: d.product === "desarrollo" ? "diagnostic_booking" : "interest_list"
     });
   });
 })();
