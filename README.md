@@ -13,8 +13,7 @@ shared/base.css       reset, tipografía, botones, foco
 shared/landing.css    hero asimétrico, panel, pasos, FAQ, formulario, sticky CTA
 shared/landing.js     eventos (window.dataLayer), sticky CTA, validación del form
 taller/               Implementá IA — lista de espera
-consultoria/          Consultoría 1:1 — primera conversación
-desarrollo/           Desarrollo a medida — primer contacto
+desarrollo/           Desarrollo a medida — formulario-filtro y reserva
 assets/favicon.svg
 assets/fonts/         Montserrat y Source Sans 3 autoalojadas (subset latin)
 ```
@@ -26,21 +25,24 @@ en la UI: una landing responde solo por su producto.
 
 ```bash
 python3 -m http.server 8088 --bind 127.0.0.1
-# http://127.0.0.1:8088/  (hub) · /taller/ · /consultoria/ · /desarrollo/
+# http://127.0.0.1:8088/  (hub) · /taller/ · /desarrollo/
+# /consultoria/ devuelve 301 a /desarrollo/ (O2 archivada)
 ```
 
 ## Formularios
 
-Cada página tiene un `<form data-lead data-endpoint="/api/lead">` con dos campos
-(nombre y email o WhatsApp). El form postea a `/api/lead` en el mismo origen:
+Cada página tiene un `<form data-lead data-endpoint="/api/lead">`. El taller pide
+nombre y contacto; desarrollo agrega un formulario-filtro de calidad con proceso,
+decisión, presupuesto, timing, sistemas y consentimiento de privacidad. El form postea a `/api/lead` en el mismo origen:
 `nginx.conf` proxya esa ruta al gateway de canales
 (`https://sales-bot.lucasbenites.com/api/lead`), así que el HTML no depende de
 CORS ni de un host absoluto.
 
 El gateway valida, normaliza el teléfono a E.164, deduplica y persiste el lead
 en SQLite. `shared/landing.js` manda además `submission_id` (idempotencia del
-reintento), `surface`, `page_url`, `referrer` y los `utm_*` guardados en
-`sessionStorage`.
+reintento), `surface`, `page_url`, `referrer`, los `utm_*` guardados en
+`sessionStorage`, `details` y `privacy_consent`. Si el form declara
+`data-booking-url`, después del alta muestra la reserva y redirige a Brevo.
 
 Si el endpoint no responde, el formulario muestra un fallback con mailto en vez
 de simular éxito. Contrato y operación:
@@ -63,9 +65,10 @@ curl -X POST "http://76.13.170.240:8000/api/v1/deploy?uuid=00mlou0es09ipwuxevr6t
 Verificación post-deploy:
 
 ```bash
-for p in taller consultoria desarrollo; do
+for p in taller desarrollo; do
   curl -s -o /dev/null -w "$p %{http_code}\n" "https://promo.lucasbenites.com/$p/"
 done
+curl -s -o /dev/null -w "consultoria %{http_code} -> %{redirect_url}\n" "https://promo.lucasbenites.com/consultoria/"
 curl -s -X POST https://promo.lucasbenites.com/api/lead \
   -H 'Content-Type: application/json' -H 'Origin: https://promo.lucasbenites.com' \
   -d '{"name":"Test","contact":"test@example.com","product":"taller"}'
@@ -93,18 +96,18 @@ Umami autoalojado (Coolify, proyecto Infrastructure):
 
 - Panel: `https://analytics.lucasbenites.com`
 - Sitio creado: `promo.lucasbenites.com` (id `7f5fa208-0727-4953-bccd-c9f593f752ff`)
-- El tracker se carga en las tres páginas con `data-website-id`; `shared/landing.js`
+- El tracker se carga en las landings vigentes con `data-website-id`; `shared/landing.js`
   reenvía a Umami los eventos propios (`cta_click`, `lead_submit`, `faq_open`) además de
   dejarlos en `window.dataLayer`.
 
-Cuando exista el DNS `analytics.lucasbenites.com`, se cambia la URL del tracker en las tres
-páginas y el dominio en la aplicación de Coolify.
+Cuando exista el DNS `analytics.lucasbenites.com`, se cambia la URL del tracker en las
+landings vigentes y el dominio en la aplicación de Coolify.
 
 ### Medición Meta (pixel)
 
 `shared/measurement.js` es una copia operativa de
 `ads-meta-acquisition/lbo37-lanzamiento/05-implementacion/browser/meta-pixel.js`.
-Está cargada en las tres páginas y **apagada por defecto**: sin
+Está cargada en las landings vigentes y **apagada por defecto**: sin
 `window.LBIA_META_CONFIG.pixelId` y sin `window.LBIA_CONSENT.marketing === true` no inyecta
 scripts ni hace ninguna request. `shared/landing.js` emite `lead:accepted` (con
 `event_id` = `submission_id`) sólo después de que `POST /api/lead` responde 200, y de ahí
