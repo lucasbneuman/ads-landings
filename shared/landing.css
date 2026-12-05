@@ -147,6 +147,23 @@
   background: var(--bg-elev); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   padding: 12px 14px; min-height: 46px; color: var(--ink);
 }
+.field select,
+.field textarea {
+  background: var(--bg-elev); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  padding: 12px 14px; min-height: 46px; color: var(--ink); width: 100%;
+  font: inherit; resize: vertical;
+}
+.field textarea { min-height: 96px; }
+.field select:focus,
+.field textarea:focus { outline: none; border-color: var(--cold); box-shadow: var(--focus); }
+.field select[aria-invalid="true"],
+.field textarea[aria-invalid="true"] { border-color: var(--danger); }
+.field.full,
+.consent.full { grid-column: 1 / -1; }
+.form-long { max-width: 720px; }
+.booking-success { display: grid; gap: 12px; max-width: 460px; padding-top: 4px; }
+.booking-success[hidden] { display: none; }
+.booking-success .hint { margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
 .field input::placeholder { color: #7d90a6; }
 .field input:focus { outline: none; border-color: var(--cold); box-shadow: var(--focus); }
 .field input[aria-invalid="true"] { border-color: var(--danger); }

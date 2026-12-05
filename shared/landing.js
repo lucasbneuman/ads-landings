@@ -45,6 +45,14 @@
   var form = document.querySelector("form[data-lead]");
   if (!form) return;
 
+  // Primer contacto con el formulario: señal de intención, antes de enviar.
+  var formStarted = false;
+  form.addEventListener("input", function () {
+    if (formStarted) return;
+    formStarted = true;
+    track("form_start");
+  }, { passive: true });
+
   var msg = form.querySelector(".form-msg");
   var button = form.querySelector("button[type=submit]");
   var endpoint = form.dataset.endpoint || "/api/lead";
@@ -96,20 +104,34 @@
     var contact = form.elements.contact;
     var ok = true;
 
-    [name, contact].forEach(function (input) {
+    // Validación genérica: cualquier campo con `required`, incluidos select,
+    // textarea y checkboxes (privacidad). El form usa `novalidate` para que el
+    // mensaje sea consistente y accesible.
+    form.querySelectorAll("[required]").forEach(function (input) {
       input.removeAttribute("aria-invalid");
-      if (!input.value.trim()) { input.setAttribute("aria-invalid", "true"); ok = false; }
+      var missing = input.type === "checkbox" ? !input.checked : !String(input.value || "").trim();
+      if (missing) {
+        input.setAttribute("aria-invalid", "true");
+        ok = false;
+      }
     });
     if (contact.value.trim() && !validEmail(contact.value.trim()) && !/^[+\d][\d\s()-]{6,}$/.test(contact.value.trim())) {
       contact.setAttribute("aria-invalid", "true");
       ok = false;
     }
-    if (!ok) { setMsg("Revisá los campos marcados.", "error"); return; }
+    if (!ok) { setMsg("Revisá los campos marcados, incluida la política de privacidad.", "error"); return; }
 
     button.disabled = true;
     setMsg("Enviando…");
 
     var utms = readUtms();
+    var DETAIL_FIELDS = ["company", "role", "process", "cost", "decision", "budget", "timing", "expectation", "systems"];
+    var details = {};
+    DETAIL_FIELDS.forEach(function (key) {
+      var el = form.elements[key];
+      if (el && String(el.value || "").trim()) details[key] = String(el.value).trim().slice(0, 1000);
+    });
+
     var payload = {
       product: document.body.dataset.product || "",
       surface: window.location.pathname.replace(/\/$/, "") || "/",
@@ -120,6 +142,7 @@
       referrer: document.referrer.slice(0, 300),
       session_id: (window.localStorage && localStorage.getItem("cw_sid")) || ""
     };
+    if (Object.keys(details).length) payload.details = details;
     UTM_KEYS.forEach(function (key) { if (utms[key]) payload[key] = utms[key]; });
 
     // Consentimiento de marketing: separado y opcional. Nunca se infiere.
@@ -127,6 +150,8 @@
     var marketingOk = !!(consentBox && consentBox.checked);
     payload.marketing_consent = marketingOk;
     payload.consent = marketingOk ? "granted" : "unknown";
+    // Aceptación de privacidad: obligatoria para enviar, separada del marketing.
+    payload.privacy_consent = !!(form.elements.privacy_consent && form.elements.privacy_consent.checked);
 
     try {
       var res = await fetch(endpoint, {
@@ -136,7 +161,6 @@
       });
       if (!res.ok) throw new Error("http " + res.status);
       var acceptedId = submissionId();
-      setMsg("Listo. Te escribimos a ese contacto.", "ok");
       track("lead_submit", { ok: true });
       // Señal de conversión con id estable, sólo después del 200 del backend.
       // shared/measurement.js la escucha y deduplica pixel/CAPI por event_id.
@@ -149,8 +173,22 @@
           }
         }));
       }
-      form.reset();
-      delete form.dataset.submissionId;
+
+      var bookingUrl = form.dataset.bookingUrl || "";
+      var success = form.parentElement.querySelector("[data-booking-success]");
+      if (bookingUrl && success) {
+        // El lead ya quedó guardado. Ahora se ofrece la reserva en Brevo.
+        form.hidden = true;
+        success.hidden = false;
+        var link = success.querySelector("[data-booking-link]");
+        if (link) link.href = bookingUrl;
+        track("booking_redirect", { url: bookingUrl });
+        window.setTimeout(function () { window.location.href = bookingUrl; }, 4000);
+      } else {
+        setMsg("Listo. Te escribimos a ese contacto.", "ok");
+        form.reset();
+        delete form.dataset.submissionId;
+      }
     } catch (err) {
       // El lead no se guardo: se ofrece el canal directo para no perderlo.
       setMsg("", null);
