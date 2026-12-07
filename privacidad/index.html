@@ -53,7 +53,7 @@
       <h2>Cookies y medición</h2>
       <ul>
         <li><strong>Umami</strong> (analítica propia): no usa cookies y no perfila personas.</li>
-        <li><strong>Meta Pixel</strong>: solo se activa si diste consentimiento de marketing. Si no, no se carga.</li>
+        <li><strong>Meta Pixel y TikTok Pixel</strong>: solo se activan si diste consentimiento de marketing. Si no, no se cargan.</li>
         <li><strong>Brevo Meetings</strong>: se usa para agendar el diagnóstico. La reserva queda en la agenda y se envía por email.</li>
       </ul>
 
@@ -64,9 +64,13 @@
       <p>Podés pedir acceso, corrección, portabilidad o eliminación de tus datos escribiendo a <a href="mailto:lucas@lucasbenites.com">lucas@lucasbenites.com</a>. Respondemos dentro de los 10 días hábiles.</p>
 
       <h2>Con quién se comparte</h2>
-      <p>Con los proveedores necesarios para operar: MercadoPago (cobro del taller), Brevo (email y agenda), Twenty (CRM), Coolify/Hostinger (hosting) y Meta (solo medición con consentimiento). No se venden ni se ceden datos a terceros con fines publicitarios ajenos.</p>
+      <p>Con los proveedores necesarios para operar: MercadoPago (cobro del taller), Brevo (email y agenda), Twenty (CRM), Coolify/Hostinger (hosting), Meta y TikTok (solo medición con consentimiento). No se venden ni se ceden datos a terceros con fines publicitarios ajenos.</p>
 
-      <p><small>Última actualización: 5 de diciembre de 2026.</small></p>
+      <h2>Preferencias de marketing</h2>
+      <p id="consent-status">Cargando tu preferencia…</p>
+      <button class="btn btn-sm" id="consent-revoke" type="button" hidden>Revocar permiso de marketing</button>
+
+      <p><small>Última actualización: 7 de diciembre de 2026.</small></p>
     </div>
   </section>
 </main>
@@ -76,5 +80,27 @@
     <span><a href="../reembolsos/">Reembolsos</a> · <a href="mailto:lucas@lucasbenites.com">lucas@lucasbenites.com</a></span>
   </div>
 </footer>
+<script>
+(function () {
+  var key = "lbia_consent";
+  var status = document.getElementById("consent-status");
+  var button = document.getElementById("consent-revoke");
+  if (!status || !button) return;
+  var value = "";
+  try { value = localStorage.getItem(key) || ""; } catch (e) { value = ""; }
+  if (value === "granted") {
+    status.textContent = "Tenés el permiso de marketing activado. Los pixeles de Meta y TikTok pueden cargarse.";
+    button.hidden = false;
+  } else if (value === "denied") {
+    status.textContent = "No diste permiso de marketing. Los pixeles de Meta y TikTok no se cargan.";
+  } else {
+    status.textContent = "Todavía no registraste una preferencia de marketing.";
+  }
+  button.addEventListener("click", function () {
+    try { localStorage.setItem(key, "denied"); } catch (e) { /* modo privado */ }
+    window.location.reload();
+  });
+})();
+</script>
 </body>
 </html>
