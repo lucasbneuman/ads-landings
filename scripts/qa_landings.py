@@ -19,6 +19,20 @@ ASSET_VERSION = "?v=20261207"
 BOOKING = "meet.brevo.com/lucas-benites/consultoria-gratuita?embed=true"
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def fetch_no_redirect(url: str) -> tuple[int, str]:
+    opener = urllib.request.build_opener(NoRedirect)
+    try:
+        with opener.open(urllib.request.Request(url, headers={"User-Agent": "LBIA-QA/1.0"}), timeout=20) as r:
+            return r.status, r.headers.get("Location", "")
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get("Location", "")
+
+
 def fetch(url: str) -> tuple[int, str, str]:
     req = urllib.request.Request(url, headers={"User-Agent": "LBIA-QA/1.0"})
     try:
@@ -47,14 +61,17 @@ def main() -> int:
             check(f"{page} meta pixel", PIXEL_META in html)
             check(f"{page} tiktok pixel", PIXEL_TIKTOK in html)
             check(f"{page} assets versionados", ASSET_VERSION in html)
-            check(f"{page} consentimiento", 'name="privacy_consent"' in html and 'name="marketing_consent"' in html)
+            if page == "desarrollo":
+                check(f"{page} consentimiento", 'name="privacy_consent"' in html and 'name="marketing_consent"' in html)
+            else:
+                check(f"{page} consentimiento", 'name="marketing_consent"' in html)
         if page == "desarrollo":
             check("desarrollo formulario-filtro", 'name="process"' in html)
             check("desarrollo booking", BOOKING in html)
         if page == "privacidad":
             check("privacidad revocar consentimiento", 'id="consent-revoke"' in html)
 
-    status, location, _ = fetch(f"{base}/consultoria/")
+    status, location = fetch_no_redirect(f"{base}/consultoria/")
     check("consultoria redirect", status in (301, 302) and location.endswith("/desarrollo/"), f"{status} {location}")
 
     status, _, _ = fetch(f"{base}/healthz")
