@@ -53,6 +53,9 @@
     if (granted && window.LBIA_META && typeof window.LBIA_META.boot === "function") {
       try { window.LBIA_META.boot(); } catch (e) { /* nunca romper por medicion */ }
     }
+    if (granted && window.LBIA_TIKTOK && typeof window.LBIA_TIKTOK.boot === "function") {
+      try { window.LBIA_TIKTOK.boot(); } catch (e) { /* nunca romper por medicion */ }
+    }
   }
   var consentInput = form.elements.marketing_consent;
   if (consentInput) {
