@@ -45,11 +45,14 @@
   var form = document.querySelector("form[data-lead]");
   if (!form) return;
 
-  // Consentimiento de marketing: el pixel de Meta solo se carga si la persona
-  // lo marca. Se evalua en el checkbox y otra vez al enviar.
+  // Consentimiento de marketing: los pixeles solo se cargan si la persona lo
+  // marca. Se evalua en el checkbox, se recuerda en localStorage y se vuelve a
+  // evaluar al enviar.
+  var CONSENT_KEY = "lbia_consent";
   function setMarketingConsent(granted) {
     window.LBIA_CONSENT = window.LBIA_CONSENT || {};
     window.LBIA_CONSENT.marketing = !!granted;
+    try { localStorage.setItem(CONSENT_KEY, granted ? "granted" : "denied"); } catch (e) { /* modo privado */ }
     if (granted && window.LBIA_META && typeof window.LBIA_META.boot === "function") {
       try { window.LBIA_META.boot(); } catch (e) { /* nunca romper por medicion */ }
     }
@@ -58,7 +61,12 @@
     }
   }
   var consentInput = form.elements.marketing_consent;
+  var storedConsent = "";
+  try { storedConsent = localStorage.getItem(CONSENT_KEY) || ""; } catch (e) { storedConsent = ""; }
   if (consentInput) {
+    // Si ya dio permiso antes, se refleja en el checkbox y se cargan los pixeles.
+    // Si nunca lo dio, queda desmarcado y apagado.
+    if (storedConsent === "granted") consentInput.checked = true;
     setMarketingConsent(consentInput.checked);
     consentInput.addEventListener("change", function () {
       setMarketingConsent(consentInput.checked);
@@ -78,6 +86,7 @@
   var endpoint = form.dataset.endpoint || "/api/lead";
   var fallback = form.dataset.fallback || "mailto:lucas@lucasbenites.com";
   var UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+  var CLICK_KEYS = ["fbclid", "ttclid", "gclid"];
 
   function setMsg(text, state) {
     if (!msg) return;
@@ -90,16 +99,22 @@
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
   }
 
+  function readCookie(name) {
+    var match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+
   // UTM: se guardan en sessionStorage para no perderlos si el usuario navega
   // entre landings antes de convertir.
   function readUtms() {
     var stored = {};
     try { stored = JSON.parse(sessionStorage.getItem("cw_utm") || "{}") || {}; } catch (e) { stored = {}; }
     var params = new URLSearchParams(window.location.search);
-    UTM_KEYS.forEach(function (key) {
+    UTM_KEYS.concat(CLICK_KEYS).forEach(function (key) {
       var value = params.get(key);
-      if (value) stored[key] = value.slice(0, 120);
+      if (value) stored[key] = value.slice(0, 300);
     });
+    if (params.get("fbclid")) stored.fbclid_ts = Date.now();
     try { sessionStorage.setItem("cw_utm", JSON.stringify(stored)); } catch (e) { /* modo privado */ }
     return stored;
   }
@@ -163,7 +178,9 @@
       session_id: (window.localStorage && localStorage.getItem("cw_sid")) || ""
     };
     if (Object.keys(details).length) payload.details = details;
-    UTM_KEYS.forEach(function (key) { if (utms[key]) payload[key] = utms[key]; });
+    UTM_KEYS.concat(CLICK_KEYS).forEach(function (key) { if (utms[key]) payload[key] = utms[key]; });
+    if (utms.fbclid_ts) payload.fbclid_ts = utms.fbclid_ts;
+    payload.fbp = readCookie("_fbp");
 
     // Consentimiento de marketing: separado y opcional. Nunca se infiere.
     var consentBox = form.elements.marketing_consent;
