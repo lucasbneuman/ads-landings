@@ -158,6 +158,10 @@
 .field textarea:focus { outline: none; border-color: var(--cold); box-shadow: var(--focus); }
 .field select[aria-invalid="true"],
 .field textarea[aria-invalid="true"] { border-color: var(--danger); }
+.field select[multiple] { min-height: 172px; padding: 8px 10px; }
+.field select[multiple] option { padding: 5px 6px; }
+.field .hint { font-size: 0.82rem; line-height: 1.4; color: var(--dim); }
+.form-note { font-size: 0.85rem; line-height: 1.45; color: var(--dim); }
 .field.full,
 .consent.full { grid-column: 1 / -1; }
 .form-long { max-width: 720px; }
@@ -237,6 +241,7 @@
   accent-color: var(--warm);
 }
 .consent a { color: var(--cold); }
+.consent input[aria-invalid="true"] { outline: 2px solid var(--danger); outline-offset: 2px; }
 @media (max-width: 520px) {
   .price-tag strong { display: block; margin-top: 4px; }
 }
