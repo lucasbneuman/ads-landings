@@ -163,7 +163,8 @@
 .field .hint { font-size: 0.82rem; line-height: 1.4; color: var(--dim); }
 .form-note { font-size: 0.85rem; line-height: 1.45; color: var(--dim); }
 .field.full,
-.consent.full { grid-column: 1 / -1; }
+.consent.full,
+.form-note.full { grid-column: 1 / -1; }
 .form-long { max-width: 720px; }
 .booking-success { display: grid; gap: 12px; max-width: 460px; padding-top: 4px; }
 .booking-success[hidden] { display: none; }
@@ -244,4 +245,49 @@
 .consent input[aria-invalid="true"] { outline: 2px solid var(--danger); outline-offset: 2px; }
 @media (max-width: 520px) {
   .price-tag strong { display: block; margin-top: 4px; }
+}
+
+/* Lead magnet «Mapa de primer paso»: H1 y formulario en la primera pantalla.
+   Sin panel lateral, sin sección de pasos y sin sticky CTA (el form ya está
+   visible de entrada). Mobile: H1 y formulario enseguida, sin scroll extra. */
+.hero-magnet { padding: clamp(20px, 3vw, 36px) 0 clamp(36px, 5vw, 56px); }
+.hero-magnet .hero-grid { gap: clamp(20px, 3vw, 40px); align-items: start; }
+@media (min-width: 940px) {
+  .hero-magnet .hero-grid { grid-template-columns: minmax(0, 0.82fr) minmax(430px, 1.18fr); }
+}
+.hero-magnet h1 { font-size: clamp(1.85rem, 3vw + 0.6rem, 3.2rem); max-width: 18ch; }
+.hero-magnet .lead { margin-top: 14px; max-width: 40ch; }
+.hero-form { min-width: 0; }
+.form-hero {
+  max-width: none;
+  gap: 8px;
+  align-content: start;
+  padding: clamp(16px, 2vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--surface), var(--bg-elev));
+  box-shadow: var(--shadow);
+}
+.form-hero .field { gap: 4px; }
+.form-hero .field label { font-size: 0.7rem; letter-spacing: 0.06em; }
+.form-hero .field input,
+.form-hero .field select,
+.form-hero .field textarea { min-height: 40px; padding: 9px 11px; }
+.form-hero .field textarea { min-height: 72px; }
+.form-hero .field select[multiple] { min-height: 0; height: 126px; }
+.form-hero .field .hint { font-size: 0.76rem; }
+.form-hero .form-note { font-size: 0.78rem; }
+.form-hero .consent { margin: 2px 0 6px; gap: 8px; font-size: 0.78rem; line-height: 1.38; }
+.form-hero .consent input { width: 16px; height: 16px; }
+.form-hero .btn { width: 100%; }
+.form-hero .form-msg { min-height: 0; font-size: 0.84rem; }
+@media (max-width: 560px) {
+  .hero-magnet { padding-top: 18px; }
+  .hero-magnet h1 { font-size: clamp(1.65rem, 7vw, 2.1rem); }
+  .hero-magnet .lead { margin-top: 10px; font-size: 1rem; }
+  .form-hero { padding: 14px; }
+  .form-hero .field input,
+  .form-hero .field select,
+  .form-hero .field textarea { min-height: 44px; }
+  .form-hero .field select[multiple] { min-height: 0; height: 132px; }
 }

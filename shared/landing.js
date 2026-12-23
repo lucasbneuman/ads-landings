@@ -54,10 +54,12 @@
   // marca. Se evalua en el checkbox, se recuerda en localStorage y se vuelve a
   // evaluar al enviar.
   var CONSENT_KEY = "lbia_consent";
-  function setMarketingConsent(granted) {
+  function setMarketingConsent(granted, persist) {
     window.LBIA_CONSENT = window.LBIA_CONSENT || {};
     window.LBIA_CONSENT.marketing = !!granted;
-    try { localStorage.setItem(CONSENT_KEY, granted ? "granted" : "denied"); } catch (e) { /* modo privado */ }
+    if (persist !== false) {
+      try { localStorage.setItem(CONSENT_KEY, granted ? "granted" : "denied"); } catch (e) { /* modo privado */ }
+    }
     if (granted && window.LBIA_META && typeof window.LBIA_META.boot === "function") {
       try { window.LBIA_META.boot(); } catch (e) { /* nunca romper por medicion */ }
     }
@@ -69,10 +71,16 @@
   var storedConsent = "";
   try { storedConsent = localStorage.getItem(CONSENT_KEY) || ""; } catch (e) { storedConsent = ""; }
   if (consentInput) {
-    // Si ya dio permiso antes, se refleja en el checkbox y se cargan los pixeles.
-    // Si nunca lo dio, queda desmarcado y apagado.
-    if (storedConsent === "granted") consentInput.checked = true;
-    setMarketingConsent(consentInput.checked);
+    // En formularios con marketing_consent obligatorio (mapa de primer paso) la
+    // casilla arranca siempre desmarcada: el opt-in tiene que ser una acción
+    // afirmativa de esta sesión (SP/18, SP/20). El pre-check de guide_consent
+    // no se propaga a marketing ni dispara pixeles.
+    // Si el consentimiento es opcional (taller/desarrollo) se respeta el permiso
+    // guardado de una visita anterior, como hasta ahora.
+    if (!consentInput.required && storedConsent === "granted") consentInput.checked = true;
+    // El estado inicial no pisa la preferencia guardada; sí se persiste cuando
+    // la persona marca/desmarca o al enviar.
+    setMarketingConsent(consentInput.checked, false);
     consentInput.addEventListener("change", function () {
       setMarketingConsent(consentInput.checked);
     });
@@ -176,7 +184,7 @@
     }
     if (!ok) {
       var invalidMessage = guideBox
-        ? "Revisá los campos marcados y el consentimiento para recibir la guía."
+        ? "Revisá los campos marcados y aceptá los dos consentimientos para enviar."
         : "Revisá los campos marcados, incluida la política de privacidad.";
       setMsg(invalidMessage, "error");
       var firstInvalid = form.querySelector('[aria-invalid="true"]');
@@ -191,7 +199,7 @@
     var leadMagnet = form.dataset.leadMagnet || document.body.dataset.leadMagnet || "";
     var keyword = utms.keyword || form.dataset.keyword || "";
     var contentId = utms.content_id || form.dataset.contentId || "";
-    var DETAIL_FIELDS = ["company", "role", "process", "cost", "decision", "budget", "timing", "expectation", "systems", "rubro", "proceso", "como_hoy", "personas", "herramientas", "objetivo_freno"];
+    var DETAIL_FIELDS = ["company", "role", "process", "cost", "decision", "budget", "timing", "expectation", "systems", "problema", "rubro", "proceso", "como_hoy", "personas", "herramientas", "objetivo_freno"];
     var details = {};
     DETAIL_FIELDS.forEach(function (key) {
       var el = form.elements[key];

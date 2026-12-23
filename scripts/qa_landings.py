@@ -24,13 +24,14 @@ import urllib.request
 
 PIXEL_META = 'name="meta-pixel-id" content="2155506275839653"'
 PIXEL_TIKTOK = 'name="tiktok-pixel-id" content="DCBI9HBC77UC7299CPSG"'
-ASSET_VERSION = "?v=20261221"
+ASSET_VERSION = "?v=20261223"
 BOOKING = "meet.brevo.com/lucas-benites/consultoria-gratuita?embed=true"
 
 GUIDE_CONSENT_TEXT = (
-    "Quiero que Lucas Benites use mi nombre, mi email y mis respuestas para armar y "
-    "enviarme esta guía personalizada. Entiendo que la guía se genera con asistencia de "
-    "inteligencia artificial y que mis respuestas se usan solo para este fin. Ver política de privacidad."
+    "Quiero que Lucas Benites use mi nombre, mi email, mis respuestas y el problema que "
+    "describo para armar y enviarme esta guía personalizada. Entiendo que la guía se "
+    "genera con asistencia de inteligencia artificial y que estos datos se usan solo "
+    "para este fin. Ver política de privacidad."
 )
 MARKETING_CONSENT_TEXT = (
     "Quiero recibir por email los escritos de Lucas Benites y las novedades del taller "
@@ -144,6 +145,11 @@ def _input_tag(html: str, name: str) -> str:
     return match.group(0) if match else ""
 
 
+def _textarea_tag(html: str, name: str) -> str:
+    match = re.search(r'<textarea\b[^>]*\bname="' + re.escape(name) + r'"[^>]*>', html)
+    return match.group(0) if match else ""
+
+
 def _flat_text(html: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html)).strip()
 
@@ -169,15 +175,34 @@ def run_checks(base: str) -> int:
                 check(
                     f"{page} consentimiento",
                     'name="guide_consent"' in html and 'name="marketing_consent"' in html
-                    and html.count('data-consent-version="v1"') >= 2,
+                    and 'data-consent-version="v2"' in html
+                    and 'data-consent-version="v1"' not in html,
                 )
                 guide_tag = _input_tag(html, "guide_consent")
                 marketing_tag = _input_tag(html, "marketing_consent")
-                check(f"{page} consentimiento guía obligatorio", "required" in guide_tag and "checked" not in guide_tag)
-                check(f"{page} consentimiento marketing opcional", "required" not in marketing_tag and "checked" not in marketing_tag)
+                check(
+                    f"{page} consentimiento guía obligatorio y premarcado",
+                    "required" in guide_tag and bool(re.search(r'\bchecked\b', guide_tag))
+                    and 'data-consent-version="v2"' in guide_tag,
+                )
+                check(
+                    f"{page} consentimiento marketing obligatorio sin premarcar",
+                    "required" in marketing_tag
+                    and not re.search(r'\bchecked\b', marketing_tag)
+                    and 'data-consent-version="v2"' in marketing_tag,
+                )
                 flat = _flat_text(html)
                 check(f"{page} texto consentimiento guía", GUIDE_CONSENT_TEXT in flat)
                 check(f"{page} texto consentimiento marketing", MARKETING_CONSENT_TEXT in flat)
+                problem_tag = _textarea_tag(html, "problema")
+                maxlength_match = re.search(r'\bmaxlength="(\d+)"', problem_tag)
+                maxlength = int(maxlength_match.group(1)) if maxlength_match else 0
+                check(
+                    f"{page} campo problema",
+                    bool(problem_tag) and "required" in problem_tag and 600 <= maxlength <= 1000
+                    and 'id="problema-hint"' in html,
+                )
+                check(f"{page} label problema", "Contame el problema principal que querés resolver" in flat)
                 for field in ("name", "contact", "rubro", "proceso", "como_hoy", "personas", "herramientas", "objetivo_freno"):
                     check(f"{page} campo {field}", f'name="{field}"' in html)
                 check(
@@ -186,6 +211,12 @@ def run_checks(base: str) -> int:
                 )
                 check(f"{page} origen lead_magnet", 'data-lead-magnet="mapa-primer-paso"' in html and 'data-content-id="mapa-primer-paso"' in html)
                 check(f"{page} botón envío", 'type="submit"' in html and "Quiero mi mapa de primer paso" in html)
+                check(
+                    f"{page} hero con formulario en primera pantalla",
+                    'hero-magnet' in html and 'class="hero-form"' in html
+                    and 'class="hero-side"' not in html and "<aside" not in html,
+                )
+                check(f"{page} sin cómo funciona ni sticky CTA", "Cómo funciona" not in flat and "sticky-cta" not in html)
             else:
                 check(f"{page} consentimiento", 'name="marketing_consent"' in html)
                 check(f"{page} enlace a mapa de primer paso", 'href="../mapa-primer-paso/"' in html)
@@ -195,6 +226,18 @@ def run_checks(base: str) -> int:
         if page == "privacidad":
             check("privacidad revocar consentimiento", 'id="consent-revoke"' in html)
             check("privacidad menciona mapa de primer paso", "Mapa de primer paso" in html)
+            flat_priv = _flat_text(html)
+            check(
+                "privacidad menciona texto libre y consentimientos v2",
+                "texto libre" in flat_priv and "problema principal" in flat_priv and "versión v2" in flat_priv,
+            )
+
+    status, _, landing_js = fetch(f"{base}/shared/landing.js")
+    check(
+        "landing.js details.problema",
+        status == 200 and '"problema"' in landing_js and "DETAIL_FIELDS" in landing_js,
+        str(status),
+    )
 
     status, location = fetch_no_redirect(f"{base}/consultoria/")
     check("consultoria redirect", status in (301, 302) and location.endswith("/desarrollo/"), f"{status} {location}")
