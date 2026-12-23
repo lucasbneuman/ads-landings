@@ -35,10 +35,11 @@ python3 -m http.server 8088 --bind 127.0.0.1
 Cada página tiene un `<form data-lead data-endpoint="/api/lead">`. El taller pide
 nombre y contacto; desarrollo agrega un formulario-filtro de calidad con proceso,
 decisión, presupuesto, timing, sistemas y consentimiento de privacidad. El lead
-magnet «Mapa de primer paso» pide nombre, email y seis preguntas cerradas
-(rubro, proceso, cómo lo hace hoy, personas, herramientas y objetivo/freno),
-con consentimiento obligatorio de guía y consentimiento opcional de lista/carta
-(versión `v1`, fecha registrada al enviar). El form postea a `/api/lead` en el mismo origen:
+magnet «Mapa de primer paso» pide nombre, email, el problema principal en
+texto libre y seis preguntas cerradas (rubro, proceso, cómo lo hace hoy,
+personas, herramientas y objetivo/freno). Usa consentimientos versión `v2`:
+guía premarcado y marketing sin premarcar, ambos obligatorios (fecha registrada
+al enviar). El form postea a `/api/lead` en el mismo origen:
 `nginx.conf` proxya esa ruta al gateway de canales
 (`https://sales-bot.lucasbenites.com/api/lead`), así que el HTML no depende de
 CORS ni de un host absoluto.
