@@ -14,6 +14,7 @@ shared/landing.css    hero asimétrico, panel, pasos, FAQ, formulario, sticky CT
 shared/landing.js     eventos (window.dataLayer), sticky CTA, validación del form
 taller/               Implementá IA — lista de espera
 desarrollo/           Desarrollo a medida — formulario-filtro y reserva
+mapa-primer-paso/     Lead magnet «Mapa de primer paso» — formulario corto y guía por email
 assets/favicon.svg
 assets/fonts/         Montserrat y Source Sans 3 autoalojadas (subset latin)
 ```
@@ -25,7 +26,7 @@ en la UI: una landing responde solo por su producto.
 
 ```bash
 python3 -m http.server 8088 --bind 127.0.0.1
-# http://127.0.0.1:8088/  (hub) · /taller/ · /desarrollo/
+# http://127.0.0.1:8088/  (hub) · /taller/ · /desarrollo/ · /mapa-primer-paso/
 # /consultoria/ devuelve 301 a /desarrollo/ (O2 archivada)
 ```
 
@@ -33,7 +34,11 @@ python3 -m http.server 8088 --bind 127.0.0.1
 
 Cada página tiene un `<form data-lead data-endpoint="/api/lead">`. El taller pide
 nombre y contacto; desarrollo agrega un formulario-filtro de calidad con proceso,
-decisión, presupuesto, timing, sistemas y consentimiento de privacidad. El form postea a `/api/lead` en el mismo origen:
+decisión, presupuesto, timing, sistemas y consentimiento de privacidad. El lead
+magnet «Mapa de primer paso» pide nombre, email y seis preguntas cerradas
+(rubro, proceso, cómo lo hace hoy, personas, herramientas y objetivo/freno),
+con consentimiento obligatorio de guía y consentimiento opcional de lista/carta
+(versión `v1`, fecha registrada al enviar). El form postea a `/api/lead` en el mismo origen:
 `nginx.conf` proxya esa ruta al gateway de canales
 (`https://sales-bot.lucasbenites.com/api/lead`), así que el HTML no depende de
 CORS ni de un host absoluto.
@@ -98,7 +103,9 @@ Umami autoalojado (Coolify, proyecto Infrastructure):
 - Sitio creado: `promo.lucasbenites.com` (id `7f5fa208-0727-4953-bccd-c9f593f752ff`)
 - El tracker se carga en las landings vigentes con `data-website-id`; `shared/landing.js`
   reenvía a Umami los eventos propios (`cta_click`, `lead_submit`, `faq_open`) además de
-  dejarlos en `window.dataLayer`.
+  dejarlos en `window.dataLayer`. En `mapa-primer-paso/` los eventos `form_start` y
+  `lead_submit` incluyen `lead_magnet`/`origin: lead_magnet`.
+- Contrato local del lead magnet: `docs/lead-magnet-mapa-primer-paso.md`.
 
 Cuando exista el DNS `analytics.lucasbenites.com`, se cambia la URL del tracker en las
 landings vigentes y el dominio en la aplicación de Coolify.
