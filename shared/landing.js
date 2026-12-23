@@ -73,8 +73,8 @@
   if (consentInput) {
     // En formularios con marketing_consent obligatorio (mapa de primer paso) la
     // casilla arranca siempre desmarcada: el opt-in tiene que ser una acción
-    // afirmativa de esta sesión (SP/18, SP/20). El pre-check de guide_consent
-    // no se propaga a marketing ni dispara pixeles.
+    // afirmativa de esta sesión (SP/18, SP/20). Ningún consentimiento arranca
+    // premarcado; marcar guide_consent no se propaga a marketing ni dispara pixeles.
     // Si el consentimiento es opcional (taller/desarrollo) se respeta el permiso
     // guardado de una visita anterior, como hasta ahora.
     if (!consentInput.required && storedConsent === "granted") consentInput.checked = true;

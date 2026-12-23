@@ -23,15 +23,15 @@ Issues: `ADS-63` (v1), `ADS-66` (v2) · Correlation ID: `lead-magnet-mapa-primer
 | `personas` | select | Sí | 1, 2–3, 4–10, más de 10 o no sabe. |
 | `herramientas` | select multiple | Sí | WhatsApp, Email, Planilla, CRM, ERP, Papel; se envía como texto separado por comas. |
 | `objetivo_freno` | select | Sí | Qué quiere lograr / qué lo frena (opciones cerradas). |
-| `guide_consent` | checkbox | Sí | Premarcado (`checked`) y requerido. Texto versión `v2`. |
+| `guide_consent` | checkbox | Sí | Requerido y **no** premarcado. Texto versión `v2`. |
 | `marketing_consent` | checkbox | Sí | Requerido y **no** premarcado (SP/18, SP/20: el opt-in tiene que ser afirmativo). Texto versión `v2`. |
 
 ## Consentimientos
 
-- **Guía (obligatorio, premarcado, versión `v2`):** «Quiero que Lucas Benites use mi nombre, mi email, mis respuestas y el problema que describo para armar y enviarme esta guía personalizada. Entiendo que la guía se genera con asistencia de inteligencia artificial y que estos datos se usan solo para este fin. Ver política de privacidad.»
+- **Guía (obligatorio, sin premarcar, versión `v2`):** «Quiero que Lucas Benites use mi nombre, mi email, mis respuestas y el problema que describo para armar y enviarme esta guía personalizada. Entiendo que la guía se genera con asistencia de inteligencia artificial y que estos datos se usan solo para este fin. Ver política de privacidad.»
 - **Lista/carta (obligatorio, sin premarcar, versión `v2`):** «Quiero recibir por email los escritos de Lucas Benites y las novedades del taller Implementá IA (aproximadamente 2 veces por semana). Puedo darme de baja cuando quiera desde cualquier email. Ver política de privacidad.»
 - El payload registra `guide_consent`, `guide_consent_version`, `guide_consent_at`, `marketing_consent`, `marketing_consent_version`, `marketing_consent_at` (fecha ISO solo cuando hay consentimiento) y mantiene `privacy_consent`/`consent` para compatibilidad.
-- Los pixeles siguen apagados salvo `marketing_consent` marcado o `window.LBIA_CONSENT.marketing === true`. En este formulario `marketing_consent` arranca siempre desmarcado, incluso si `localStorage.lbia_consent` tiene `granted` de una visita previa: el opt-in se renueva en la sesión y el pre-check de `guide_consent` nunca propaga estado a marketing ni dispara pixeles.
+- Los pixeles siguen apagados salvo `marketing_consent` marcado o `window.LBIA_CONSENT.marketing === true`. En este formulario ningún consentimiento arranca premarcado y `marketing_consent` no se auto-marca desde `localStorage` aunque tenga `granted` de una visita previa: el opt-in se renueva en la sesión y marcar `guide_consent` no propaga estado a marketing ni dispara pixeles.
 
 ## Payload de ejemplo (datos de prueba)
 
@@ -82,7 +82,7 @@ Issues: `ADS-63` (v1), `ADS-66` (v2) · Correlation ID: `lead-magnet-mapa-primer
 - `form_start`: primer `input` del formulario; incluye `product`, `lead_magnet` y `origin: "lead_magnet"`.
 - `lead_submit`: solo después de `200` de `/api/lead`; incluye `product`, `lead_magnet`, `origin`, `keyword`, `content_id` y `ok`.
 - `lead:accepted`: se mantiene para pixel Meta/CAPI con `event_id = submission_id` sólo con consentimiento de marketing.
-- Con `marketing_consent` sin marcar no se bootean Meta Pixel ni TikTok Pixel; `guide_consent` premarcado no cuenta como consentimiento de marketing.
+- Con `marketing_consent` sin marcar no se bootean Meta Pixel ni TikTok Pixel; `guide_consent` no cuenta como consentimiento de marketing.
 
 ## Propagación gateway/CRM
 

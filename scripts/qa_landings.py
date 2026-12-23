@@ -181,8 +181,8 @@ def run_checks(base: str) -> int:
                 guide_tag = _input_tag(html, "guide_consent")
                 marketing_tag = _input_tag(html, "marketing_consent")
                 check(
-                    f"{page} consentimiento guía obligatorio y premarcado",
-                    "required" in guide_tag and bool(re.search(r'\bchecked\b', guide_tag))
+                    f"{page} consentimiento guía obligatorio sin premarcar",
+                    "required" in guide_tag and not re.search(r'\bchecked\b', guide_tag)
                     and 'data-consent-version="v2"' in guide_tag,
                 )
                 check(
